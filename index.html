@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoTrace – Your Carbon Footprint Assistant</title>
+  <link rel="stylesheet" href="src/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <!-- Navigation -->
+  <nav class="nav" role="navigation" aria-label="Main navigation">
+    <div class="nav-inner">
+      <a href="#" class="logo" aria-label="EcoTrace home">
+        <span class="logo-leaf" aria-hidden="true">⬡</span>
+        <span class="logo-text">EcoTrace</span>
+      </a>
+      <div class="nav-links">
+        <button class="nav-btn active" data-tab="dashboard" aria-selected="true">Dashboard</button>
+        <button class="nav-btn" data-tab="track" aria-selected="false">Log Activity</button>
+        <button class="nav-btn" data-tab="insights" aria-selected="false">AI Insights</button>
+        <button class="nav-btn" data-tab="actions" aria-selected="false">Actions</button>
+      </div>
+      <div class="nav-score" aria-live="polite" aria-label="Current eco score">
+        <span class="score-label">Eco Score</span>
+        <span class="score-value" id="nav-eco-score">–</span>
+      </div>
+    </div>
+  </nav>
+
+  <main id="main-content">
+
+    <!-- DASHBOARD TAB -->
+    <section class="tab-panel active" id="tab-dashboard" aria-label="Dashboard">
+      <div class="hero">
+        <div class="hero-copy">
+          <p class="hero-eyebrow">Your planet impact, made legible</p>
+          <h1 class="hero-headline">How much CO₂ did <em>you</em> emit today?</h1>
+          <p class="hero-sub">EcoTrace turns daily habits into clear carbon numbers — then shows you the smallest changes with the biggest results.</p>
+          <button class="cta-primary" data-tab="track">Start Tracking <span aria-hidden="true">→</span></button>
+        </div>
+        <div class="hero-meter" aria-label="Carbon gauge">
+          <div class="gauge-wrap">
+            <canvas id="gauge-canvas" width="220" height="140" aria-hidden="true"></canvas>
+            <div class="gauge-reading">
+              <span class="gauge-number" id="gauge-number">0.0</span>
+              <span class="gauge-unit">kg CO₂ today</span>
+            </div>
+          </div>
+          <p class="gauge-compare" id="gauge-compare">Log activities to see your impact</p>
+        </div>
+      </div>
+
+      <!-- Stats row -->
+      <div class="stats-row" role="list" aria-label="Summary statistics">
+        <div class="stat-card" role="listitem">
+          <span class="stat-icon" aria-hidden="true">📅</span>
+          <span class="stat-val" id="stat-week">0.0</span>
+          <span class="stat-label">kg this week</span>
+        </div>
+        <div class="stat-card" role="listitem">
+          <span class="stat-icon" aria-hidden="true">🌍</span>
+          <span class="stat-val" id="stat-avg">4.0</span>
+          <span class="stat-label">global avg/day (kg)</span>
+        </div>
+        <div class="stat-card" role="listitem">
+          <span class="stat-icon" aria-hidden="true">🌱</span>
+          <span class="stat-val" id="stat-saved">0</span>
+          <span class="stat-label">g saved vs avg</span>
+        </div>
+        <div class="stat-card" role="listitem">
+          <span class="stat-icon" aria-hidden="true">🔥</span>
+          <span class="stat-val" id="stat-streak">0</span>
+          <span class="stat-label">day streak</span>
+        </div>
+      </div>
+
+      <!-- Activity breakdown -->
+      <div class="section-grid">
+        <div class="card breakdown-card">
+          <h2 class="card-title">Today's Breakdown</h2>
+          <div id="breakdown-list" class="breakdown-list" aria-label="Carbon breakdown by category">
+            <p class="empty-state">No activities logged yet. <button class="link-btn" data-tab="track">Add one →</button></p>
+          </div>
+        </div>
+
+        <div class="card trend-card">
+          <h2 class="card-title">7-Day Trend</h2>
+          <canvas id="trend-chart" width="360" height="180" aria-label="7-day carbon trend chart"></canvas>
+          <p class="chart-note" id="trend-note">Start logging to see your trend.</p>
+        </div>
+      </div>
+
+      <!-- Quick wins -->
+      <div class="card quick-wins">
+        <h2 class="card-title">Quick Wins for Today</h2>
+        <div class="wins-grid" id="quick-wins-list" role="list"></div>
+      </div>
+    </section>
+
+    <!-- TRACK TAB -->
+    <section class="tab-panel" id="tab-track" aria-label="Log activity" hidden>
+      <div class="track-header">
+        <h1 class="page-title">Log an Activity</h1>
+        <p class="page-sub">Select a category, fill in the details, and we'll calculate your CO₂ impact instantly.</p>
+      </div>
+
+      <div class="category-selector" role="tablist" aria-label="Activity categories">
+        <button class="cat-btn active" data-cat="transport" role="tab" aria-selected="true">🚗 Transport</button>
+        <button class="cat-btn" data-cat="food" role="tab" aria-selected="false">🥩 Food</button>
+        <button class="cat-btn" data-cat="energy" role="tab" aria-selected="false">⚡ Energy</button>
+        <button class="cat-btn" data-cat="shopping" role="tab" aria-selected="false">🛍 Shopping</button>
+        <button class="cat-btn" data-cat="waste" role="tab" aria-selected="false">♻️ Waste</button>
+      </div>
+
+      <!-- Transport form -->
+      <div class="activity-form active" id="form-transport" role="tabpanel">
+        <h2 class="form-title">Transport</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="transport-type">Mode of transport</label>
+            <select id="transport-type">
+              <option value="car_petrol">Car (Petrol)</option>
+              <option value="car_diesel">Car (Diesel)</option>
+              <option value="car_electric">Car (Electric)</option>
+              <option value="motorcycle">Motorcycle</option>
+              <option value="bus">Bus</option>
+              <option value="metro">Metro / Train</option>
+              <option value="flight_short">Flight (Short haul)</option>
+              <option value="flight_long">Flight (Long haul)</option>
+              <option value="bicycle">Bicycle / Walking</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="transport-dist">Distance (km)</label>
+            <input type="number" id="transport-dist" min="0" step="0.1" placeholder="e.g. 15" />
+          </div>
+          <div class="field">
+            <label for="transport-passengers">Passengers (for carpooling)</label>
+            <input type="number" id="transport-passengers" min="1" max="8" value="1" />
+          </div>
+        </div>
+        <div class="impact-preview" id="preview-transport" aria-live="polite">
+          <span class="preview-label">Estimated impact:</span>
+          <span class="preview-val" id="val-transport">–</span>
+        </div>
+        <button class="cta-primary log-btn" data-category="transport">Log Activity</button>
+      </div>
+
+      <!-- Food form -->
+      <div class="activity-form" id="form-food" role="tabpanel" hidden>
+        <h2 class="form-title">Food &amp; Diet</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="food-type">Meal type</label>
+            <select id="food-type">
+              <option value="beef">Beef-based meal</option>
+              <option value="lamb">Lamb-based meal</option>
+              <option value="pork">Pork-based meal</option>
+              <option value="chicken">Chicken-based meal</option>
+              <option value="fish">Fish / Seafood</option>
+              <option value="eggs">Eggs / Dairy-heavy</option>
+              <option value="vegetarian">Vegetarian meal</option>
+              <option value="vegan">Vegan meal</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="food-servings">Number of servings</label>
+            <input type="number" id="food-servings" min="0.5" step="0.5" value="1" />
+          </div>
+          <div class="field">
+            <label for="food-local">Locally sourced?</label>
+            <select id="food-local">
+              <option value="0">No / Unsure</option>
+              <option value="1">Yes (reduces impact ~10%)</option>
+            </select>
+          </div>
+        </div>
+        <div class="impact-preview" id="preview-food" aria-live="polite">
+          <span class="preview-label">Estimated impact:</span>
+          <span class="preview-val" id="val-food">–</span>
+        </div>
+        <button class="cta-primary log-btn" data-category="food">Log Activity</button>
+      </div>
+
+      <!-- Energy form -->
+      <div class="activity-form" id="form-energy" role="tabpanel" hidden>
+        <h2 class="form-title">Home Energy</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="energy-type">Energy type</label>
+            <select id="energy-type">
+              <option value="electricity_coal">Electricity (coal grid)</option>
+              <option value="electricity_mixed">Electricity (mixed grid)</option>
+              <option value="electricity_renewable">Electricity (renewable)</option>
+              <option value="natural_gas">Natural gas</option>
+              <option value="heating_oil">Heating oil</option>
+              <option value="lpg">LPG</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="energy-amount">Amount (kWh or litres)</label>
+            <input type="number" id="energy-amount" min="0" step="0.1" placeholder="e.g. 10" />
+          </div>
+          <div class="field">
+            <label for="energy-people">Household size</label>
+            <input type="number" id="energy-people" min="1" max="10" value="2" />
+          </div>
+        </div>
+        <div class="impact-preview" id="preview-energy" aria-live="polite">
+          <span class="preview-label">Estimated impact (your share):</span>
+          <span class="preview-val" id="val-energy">–</span>
+        </div>
+        <button class="cta-primary log-btn" data-category="energy">Log Activity</button>
+      </div>
+
+      <!-- Shopping form -->
+      <div class="activity-form" id="form-shopping" role="tabpanel" hidden>
+        <h2 class="form-title">Shopping &amp; Goods</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="shop-type">Item category</label>
+            <select id="shop-type">
+              <option value="electronics">Electronics / Gadgets</option>
+              <option value="clothing_new">Clothing (new)</option>
+              <option value="clothing_second">Clothing (secondhand)</option>
+              <option value="furniture">Furniture</option>
+              <option value="appliance">Home appliance</option>
+              <option value="book">Books / Paper</option>
+              <option value="plastic_goods">Plastic goods</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="shop-spend">Approximate spend (USD)</label>
+            <input type="number" id="shop-spend" min="0" step="1" placeholder="e.g. 50" />
+          </div>
+        </div>
+        <div class="impact-preview" id="preview-shopping" aria-live="polite">
+          <span class="preview-label">Estimated impact:</span>
+          <span class="preview-val" id="val-shopping">–</span>
+        </div>
+        <button class="cta-primary log-btn" data-category="shopping">Log Activity</button>
+      </div>
+
+      <!-- Waste form -->
+      <div class="activity-form" id="form-waste" role="tabpanel" hidden>
+        <h2 class="form-title">Waste &amp; Recycling</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="waste-type">Waste type</label>
+            <select id="waste-type">
+              <option value="general">General landfill waste</option>
+              <option value="recycled">Recycled waste</option>
+              <option value="composted">Composted / organic</option>
+              <option value="food_waste">Food waste (landfill)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="waste-kg">Amount (kg)</label>
+            <input type="number" id="waste-kg" min="0" step="0.1" placeholder="e.g. 0.5" />
+          </div>
+        </div>
+        <div class="impact-preview" id="preview-waste" aria-live="polite">
+          <span class="preview-label">Estimated impact:</span>
+          <span class="preview-val" id="val-waste">–</span>
+        </div>
+        <button class="cta-primary log-btn" data-category="waste">Log Activity</button>
+      </div>
+
+      <!-- Today's log -->
+      <div class="card today-log">
+        <h2 class="card-title">Today's Log</h2>
+        <div id="today-log-list" aria-label="Today's logged activities">
+          <p class="empty-state">Nothing logged yet today.</p>
+        </div>
+        <div class="log-total" id="log-total" aria-live="polite" hidden>
+          Total today: <strong id="log-total-val">0.0</strong> kg CO₂
+        </div>
+      </div>
+    </section>
+
+    <!-- INSIGHTS TAB -->
+    <section class="tab-panel" id="tab-insights" aria-label="AI Insights" hidden>
+      <div class="track-header">
+        <h1 class="page-title">AI-Powered Insights</h1>
+        <p class="page-sub">Chat with your personal carbon coach — ask anything about your footprint, get tailored reduction plans, or learn about sustainability.</p>
+      </div>
+
+      <div class="chat-layout">
+        <div class="chat-window" aria-label="Chat with AI coach" aria-live="polite">
+          <div id="chat-messages" class="chat-messages" role="log" aria-relevant="additions">
+            <div class="chat-msg assistant">
+              <div class="msg-avatar" aria-hidden="true">🌿</div>
+              <div class="msg-bubble">
+                <p>Hi! I'm your EcoTrace carbon coach. I can help you:</p>
+                <ul>
+                  <li>Understand your carbon footprint data</li>
+                  <li>Find the most impactful changes for <em>your</em> lifestyle</li>
+                  <li>Answer questions about climate and sustainability</li>
+                  <li>Build a personalised reduction plan</li>
+                </ul>
+                <p>What would you like to explore today?</p>
+              </div>
+            </div>
+          </div>
+          <div class="chat-input-area">
+            <div class="suggested-prompts" id="suggested-prompts">
+              <button class="prompt-chip">Analyse my footprint</button>
+              <button class="prompt-chip">How do I reduce travel emissions?</button>
+              <button class="prompt-chip">What's the impact of my diet?</button>
+              <button class="prompt-chip">Give me a 30-day plan</button>
+            </div>
+            <div class="chat-input-row">
+              <textarea id="chat-input" placeholder="Ask your carbon coach..." rows="1" aria-label="Message to AI coach"></textarea>
+              <button class="send-btn" id="chat-send" aria-label="Send message">
+                <span aria-hidden="true">↑</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="insights-sidebar">
+          <div class="card insight-snapshot">
+            <h3 class="card-title">Your Snapshot</h3>
+            <div id="insight-snapshot-data" class="snapshot-data">
+              <p class="empty-state">Log activities to generate your personal snapshot.</p>
+            </div>
+          </div>
+          <div class="card insight-badges">
+            <h3 class="card-title">Achievements</h3>
+            <div id="badges-list" class="badges-list" role="list" aria-label="Achievements"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACTIONS TAB -->
+    <section class="tab-panel" id="tab-actions" aria-label="Actions" hidden>
+      <div class="track-header">
+        <h1 class="page-title">Take Action</h1>
+        <p class="page-sub">Evidence-based actions ranked by impact. Check off what you commit to — your eco score updates instantly.</p>
+      </div>
+
+      <div class="actions-filter" role="group" aria-label="Filter actions">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="transport">Transport</button>
+        <button class="filter-btn" data-filter="food">Food</button>
+        <button class="filter-btn" data-filter="energy">Energy</button>
+        <button class="filter-btn" data-filter="shopping">Shopping</button>
+      </div>
+
+      <div class="actions-grid" id="actions-grid" role="list" aria-label="Available actions"></div>
+
+      <div class="card pledge-card">
+        <h2 class="card-title">My Pledges</h2>
+        <div id="pledge-list" role="list" aria-label="Your pledged actions">
+          <p class="empty-state">Check off actions above to add them here.</p>
+        </div>
+        <div class="pledge-impact" id="pledge-impact" hidden>
+          Committing to these could save <strong id="pledge-saving">0</strong> kg CO₂ per year.
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer" role="contentinfo">
+    <p>EcoTrace · Emission factors based on IPCC, EPA & IEA data · <span id="footer-year"></span></p>
+  </footer>
+
+  <div id="toast" class="toast" role="alert" aria-live="assertive" aria-atomic="true"></div>
+
+  <script src="src/data.js"></script>
+  <script src="src/calculator.js"></script>
+  <script src="src/storage.js"></script>
+  <script src="src/ui.js"></script>
+  <script src="src/chat.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>
